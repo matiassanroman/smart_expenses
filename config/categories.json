@@ -1,7 +1,6 @@
 {
-  "netflix": ["netflix"],
+  "suscripción": ["netflix", "anthropic"],
   "transporte": ["metro", "empresa malague", "renfe", "estanco suarez"],
-  "cuotas": ["cuota fraccionar compra de"],
   "peluqueria": ["barberia"],
   "comida afuera": [
     "supermercado",
