@@ -5,7 +5,7 @@ from email.message import EmailMessage
 from unittest.mock import MagicMock, patch
 
 from utils.parser import UNKNOWN_DETAIL, parse_body
-from utils.retrieve_emails import parse_message, retrieve_expenses
+from utils.retrieve_emails import _find_mailbox, parse_message, retrieve_expenses
 
 HTML_PAYMENT = """<html><head><style>td {{ width: 10px }}</style></head><body>
 <!-- TEXTO --><table><tr><td align="center">
@@ -100,6 +100,11 @@ class ParserTest(unittest.TestCase):
             return "OK", [(b"", msg.as_bytes())]
 
         imap = MagicMock()
+        imap.list.return_value = (
+            "OK",
+            [b'(\\HasNoChildren) "/" "INBOX"', b'(\\All \\HasNoChildren) "/" "[Gmail]/Todos"'],
+        )
+        imap.select.return_value = ("OK", [b"3"])
         imap.search.return_value = ("OK", [b"1 2 3"])
         imap.fetch.side_effect = fetch
         with (
@@ -109,6 +114,12 @@ class ParserTest(unittest.TestCase):
         ):
             expenses = retrieve_expenses("02-Jan-2025", "04-Jan-2025")
         self.assertEqual([e["detalle"] for e in expenses], ["UNO", "DOS", "TRES"])
+        imap.select.assert_called_once_with('"[Gmail]/Todos"')
+
+    def test_inbox_is_used_without_all_mail_folder(self):
+        imap = MagicMock()
+        imap.list.return_value = ("OK", [b'(\\HasNoChildren) "/" "INBOX"'])
+        self.assertEqual(_find_mailbox(imap), "INBOX")
 
 
 if __name__ == "__main__":

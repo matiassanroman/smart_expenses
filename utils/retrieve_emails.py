@@ -2,6 +2,7 @@
 
 import email
 import logging
+import re
 from email.utils import parsedate_to_datetime
 from typing import List, Optional
 
@@ -59,6 +60,22 @@ def _sort_key(msg, expense: dict) -> tuple:
     return expense["fecha"], timestamp
 
 
+def _find_mailbox(imap) -> str:
+    """
+    Return Gmail's "All Mail" folder, which also has the archived and labelled
+    emails, or the inbox if the server has no such folder.
+
+    It is found by its \\All flag because its name depends on the language.
+    """
+    status, folders = imap.list()
+    if status == "OK":
+        for folder in folders:
+            match = re.match(rb'\(([^)]*)\) (?:"[^"]*"|NIL) (.+)$', folder or b"")
+            if match and b"\\All" in match.group(1).split():
+                return match.group(2).decode("ascii")
+    return "INBOX"
+
+
 def retrieve_expenses(
     since_date: str,
     next_date: str,
@@ -82,7 +99,11 @@ def retrieve_expenses(
         return []
 
     try:
-        imap.select("inbox")
+        status, _ = imap.select(_find_mailbox(imap))
+        if status != "OK":
+            logger.error("Could not open the mailbox: %s", status)
+            return []
+
         criteria = (
             f'FROM "{from_filter}" '
             f'OR (SUBJECT "{subject_filter}") (SUBJECT "{subject_filter_2}") '

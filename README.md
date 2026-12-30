@@ -133,7 +133,7 @@ python app.py --desde 15/03/2026
 
 Both will:
 
-1. Connect to your Gmail inbox  
+1. Connect to your Gmail account and search all your mail, including archived and labelled emails (not Trash or Spam)  
 2. Retrieve the expense emails of the selected days  
 3. Classify and parse them  
 4. Append the data into your Google Sheet  
