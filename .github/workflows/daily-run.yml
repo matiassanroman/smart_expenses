@@ -1,0 +1,90 @@
+name: Daily run (13:11 Madrid)
+
+on:
+  schedule:
+    - cron: "11 13 * * *" # 13:11
+      timezone: "Europe/Madrid"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Write service account key
+        run: |
+          mkdir -p secrets
+          echo "$SERVICE_ACCOUNT_KEY" > secrets/key.json
+        env:
+          SERVICE_ACCOUNT_KEY: ${{ secrets.SERVICE_ACCOUNT_KEY }}
+
+      - name: Create .env.local
+        run: |
+          cat > .env.local <<EOF
+          IMAP_SERVER=${{ secrets.IMAP_SERVER }}
+          EMAIL_USER=${{ secrets.EMAIL_USER }}
+          EMAIL_PASS=${{ secrets.EMAIL_PASS }}
+          SEARCH_FROM=${{ secrets.SEARCH_FROM }}
+          SEARCH_SUBJECT=${{ secrets.SEARCH_SUBJECT }}
+          SEARCH_SUBJECT_2=${{ secrets.SEARCH_SUBJECT_2 }}
+          SPREADSHEET_ID=${{ secrets.SPREADSHEET_ID }}
+          SERVICE_ACCOUNT_KEY_PATH=secrets/key.json
+          EOF
+
+      - name: Write personal categories
+        run: |
+          if [ -n "$CATEGORIES_JSON" ]; then
+            printf '%s' "$CATEGORIES_JSON" > config/categories.local.json
+          fi
+        env:
+          CATEGORIES_JSON: ${{ secrets.CATEGORIES_JSON }}
+
+      - name: Run app.py
+        id: run_script
+        run: python app.py
+        env:
+          SUMMARY_PATH: resumen.txt
+
+      - name: Send success email
+        if: success()
+        uses: dawidd6/action-send-mail@v23
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USER }}
+          password: ${{ secrets.EMAIL_PASS }}
+          subject: "✅ Ejecución exitosa del script de gastos"
+          to: ${{ secrets.EMAIL_USER }}
+          from: "GitHub Actions <${{ secrets.EMAIL_USER }}>"
+          # The total is read from the file so that it does not show in the logs
+          body: file://resumen.txt
+
+      - name: Send failure email
+        if: failure()
+        uses: dawidd6/action-send-mail@v23
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USER }}
+          password: ${{ secrets.EMAIL_PASS }}
+          subject: "❌ Error en la ejecución del script de gastos"
+          to: ${{ secrets.EMAIL_USER }}
+          from: "GitHub Actions <${{ secrets.EMAIL_USER }}>"
+          body: "El script app.py ha fallado en la ejecución de hoy. Revisa los logs del workflow en GitHub Actions."
+
+      - name: Cleanup sensitive files
+        if: always()
+        run: rm -rf secrets .env.local config/categories.local.json resumen.txt

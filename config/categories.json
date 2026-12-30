@@ -1,0 +1,20 @@
+{
+  "suscripción": ["netflix", "spotify", "anthropic"],
+  "transporte": ["metro", "renfe", "taxi", "estanco"],
+  "peluqueria": ["barberia", "peluqueria"],
+  "comida afuera": [
+    "supermercado",
+    "mercadona",
+    "carrefour",
+    "alimentacion",
+    "carniceria",
+    "fruteria",
+    "panaderia",
+    "cafeteria",
+    "cafe",
+    "restaurante",
+    "dominos",
+    "pizza",
+    "pizzería"
+  ]
+}
